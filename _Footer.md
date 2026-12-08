@@ -1,0 +1,1 @@
+KCS 2.6.0 - MIT License - [Repository](https://github.com/DivyanshuSinha136/KCS) - [Releases](https://github.com/DivyanshuSinha136/KCS/releases) - [Issues](https://github.com/DivyanshuSinha136/KCS/issues)
