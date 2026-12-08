@@ -1,5 +1,3 @@
-# Installation
-
 kcs ships as a single native x86-64 executable. There is nothing else to install to *use* it.
 
 ## Download a release
