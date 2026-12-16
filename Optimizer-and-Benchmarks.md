@@ -1,3 +1,5 @@
+# Optimizer and Benchmarks
+
 ## The two code generators
 
 | Option | Generator |
@@ -5,7 +7,7 @@
 | default, `-O0`, `-O2`, `-O3`, `-Os` | the single-pass generator (`-O2`/`-O3`/`-Os` are aliases) |
 | `-O1` | the optimizer: lowers each function to a virtual-register IR, optimizes, allocates registers by linear scan and emits x86-64 directly |
 
-`-O1` is **x86-64 only**. RISC-V and AArch64 use the one-pass generator. In projects, `kcs build --release` uses `-O1`.
+`-O1` is **x86-64 only**. RISC-V and AArch64 use the one-pass generator. In projects, `kcs build --release` uses `-O1`. The optimizer was not changed on purpose between 2.6 and 2.10.2.
 
 ```sh
 kcs prog.kc -O1 -o prog
@@ -33,9 +35,11 @@ o1: kept stock code for sides (unsupported expression)
 
 ## Tip: put hot loops in their own function
 
-`-O1` leaves a function on the stock generator if it uses something outside the IR subset: struct values, `defer`, closures, `goto`, or a call to an intrinsic such as `println`. A kernel written inline in a `main` that prints its result runs at stock speed. Moving it into `fn kernel() -> int` lets `-O1` see it. Use `-fo1-report` to check.
+`-O1` leaves a function on the stock generator if it uses something outside the IR subset: struct values, `defer`, closures, `goto`, or a call to an intrinsic such as `println`. Functions that use `asm` or `volatile`, and `isr_*` handlers, are never optimized. A kernel written inline in a `main` that prints its result runs at stock speed. Moving it into `fn kernel() -> int` lets `-O1` see it. Use `-fo1-report` to check.
 
 ## Benchmarks
+
+> **Not re-measured for 2.10.2.** These numbers were measured with kcs 2.6.0 on the author's hardware. The optimizer was not changed on purpose since, but the benchmarks were not re-run, so read them as 2.6.0 figures.
 
 Six small kernels written in KingCobra, Rust, LuaJIT, Node.js, Lua 5.4 and Python, pinned to one CPU. Numbers are **nanoseconds per unit of work** (lower is faster). Compiled languages report the best of 7 runs, the JITs the best of 3, Lua 5.4 the best of 2, Python a single run.
 
@@ -50,5 +54,7 @@ Six small kernels written in KingCobra, Rust, LuaJIT, Node.js, Lua 5.4 and Pytho
 | Python | 24.46 | 102.38 | 83.18 | 43.53 | 58.77 | 44.51 | 53.60 |
 
 By geometric mean, `-O1` is about 2.5x faster than LuaJIT, 2x faster than Node.js and within 1.3x of Rust. It is slower than the others on the `sqrt` kernel. Default `kcs` is roughly level with LuaJIT and Node.js.
+
+Compile speed, from the same section of the README and equally unmeasured since 2.6: the default generator compiles a 20,006-line generated program in about 63 ms (`-O1`: 246 ms), against 1.2 s for `gcc -O0` and 6.0 s for `gcc -O2`. An unstripped hello world is 4,096 bytes.
 
 These results are from the project's own benchmark harness (`bench/` in the repository, with the data behind the charts). They are one machine and six kernels; measure your own workload.
