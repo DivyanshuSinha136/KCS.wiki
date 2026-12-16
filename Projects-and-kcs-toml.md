@@ -1,3 +1,5 @@
+# Projects and kcs.toml
+
 A project is a directory with a `kcs.toml`. `kcs new <dir>` creates one; `kcs init` does the same inside an existing directory. Full key reference: [kcs.toml.md](https://github.com/DivyanshuSinha136/KCS/blob/main/kcs.toml.md), or `kcs help project`.
 
 ```toml
@@ -56,7 +58,7 @@ Only `debug` (the default) and `release` (`--release`) exist. Each has its own o
 | Key | Debug default | Release default |
 |---|---|---|
 | `opt` | 0 | 1 |
-| `symbols` | true | false |
+| `symbols` | true (DWARF 4 and a symbol table, see [Debugging and Editor Tools](Debugging-and-Editor-Tools)) | false |
 | `define`, `flags` | - | - |
 
 ## [test]
@@ -66,7 +68,7 @@ Only `debug` (the default) and `release` (`--release`) exist. Each has its own o
 dir = "tests"        # the default
 ```
 
-`kcs test` builds and runs every `*.kc` in that directory. A test passes when its `main` returns `0`. Packages under `[dev-dependencies]` are available to tests only.
+`kcs test` builds and runs every `*.kc` in that directory. A test passes when its `main` returns `0`. Packages under `[dev-dependencies]` are available to tests only. `test.filter` is an accepted key (so it does not trigger the unknown-key warning) but kcs does not read it: select tests by name with `kcs test <word>`.
 
 ## Dependencies
 
@@ -79,9 +81,30 @@ dir = "tests"        # the default
 
 If two requirements name the same repository, the highest version wins. `[patch]` replaces a dependency with a local directory; `[registry] url` sets the registry.
 
+### Version requirements (semver ranges)
+
+A version after `@` (git) or on its own (registry) can be a **range** instead of one exact number:
+
+| Written | Means |
+|---|---|
+| `1.2.3` | exactly that version |
+| `^1.2` | `>=1.2.0, <2.0.0` |
+| `~1.4` | `>=1.4.0, <1.5.0` |
+| `>=1.0, <2` | both conditions |
+| `1.x` | any `1.y.z` |
+| `*` | any version |
+
+```toml
+[dependencies]
+i2c = "^1.0"                               # registry package, any 1.x from 1.0.0 up
+hal = "github.com/you/kc-hal@~1.2"         # git: the highest 1.2.z tag
+```
+
+kcs picks the **highest non-yanked version** that satisfies every requirement of the package and **pins it in `kcs.lock`** with its commit and SHA-256. Later builds follow the lock, not the range, until you run `kcs update`.
+
 ## kcs.lock
 
-Written the first time dependencies are resolved. **Commit it; never edit it.** Each line pins a package by commit and by a SHA-256 of its files, so a moved tag or a tampered copy is refused.
+Written the first time dependencies are resolved. **Commit it; never edit it.** Each line pins a package by commit and by a SHA-256 of its files (every file in sorted path order, leaving out `build`, `.git`, `.kcs-cache`, `vendor` and `tests`), so a moved tag or a tampered copy is refused, and a git checkout, a vendored copy and an installed copy of the same package hash the same.
 
 | You want | Do |
 |---|---|
